@@ -138,24 +138,20 @@ export function buildSnowGlobeWorld(scene, { isMobile = false } = {}) {
   });
 
   // ------------------------------------------------------------------
-  // 1. Glossy Nero Marquina Black Marble Tabletop (with crisp white veins!)
+  // 1. Glossy Nero Marquina Black Marble Tabletop (crisp white veins, zero teal env wash!)
   // ------------------------------------------------------------------
   const marbleTex = createTableTexture();
+  marbleTex.wrapS = marbleTex.wrapT = THREE.RepeatWrapping;
+  marbleTex.repeat.set(3, 3);
   const tableMesh = new THREE.Mesh(
-    new THREE.CircleGeometry(24, 64),
-    new THREE.MeshPhysicalMaterial({
+    new THREE.CircleGeometry(18, 64),
+    new THREE.MeshBasicMaterial({
       map: marbleTex,
-      color: new THREE.Color('#ffffff'),
-      roughness: 0.36,
-      metalness: 0.05,
-      clearcoat: 0.22,
-      clearcoatRoughness: 0.26,
-      envMapIntensity: 0.14,
+      color: new THREE.Color('#d8e2ee'),
     })
   );
   tableMesh.rotation.x = -Math.PI / 2;
   tableMesh.position.y = -4.22;
-  tableMesh.receiveShadow = true;
   refs.globeGroup.add(tableMesh);
   refs.tableMesh = tableMesh;
 
