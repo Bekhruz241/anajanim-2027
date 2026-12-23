@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="kaa">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#030612" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='24' font-size='24'%3E%E2%9D%84%3C/text%3E%3C/svg%3E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>2027 · Anajanǵa Sıyqırlı Qarlı Shar</title>
+  <meta name="description" content="Anajan ushın 2027-jılǵı sıyqırlı 3D billur qarlı shar, awıl, ertektey shırsha hám bayram salyutları." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene-canvas" aria-label="3D Billur Qorli Shar"></canvas>
+
+  <!-- Cinematic framing & portal shimmer overlays -->
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="portal-flash" aria-hidden="true"></div>
+
+  <!-- Elegant Loading Overlay -->
+  <div id="loader" role="status" aria-live="polite">
+    <div class="loader-inner">
+      <div class="snowflake-emblem" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="52" height="52" fill="none" stroke="url(#goldGrad)" stroke-width="1.4" stroke-linecap="round">
+          <defs>
+            <linearGradient id="goldGrad" x1="0" y1="0" x2="64" y2="64">
+              <stop offset="0%" stop-color="#fff6d9" />
+              <stop offset="52%" stop-color="#ecc070" />
+              <stop offset="100%" stop-color="#9e6d28" />
+            </linearGradient>
+          </defs>
+          <g transform="translate(32,32)">
+            <line x1="0" y1="-26" x2="0" y2="26" />
+            <line x1="-22.5" y1="-13" x2="22.5" y2="13" />
+            <line x1="-22.5" y1="13" x2="22.5" y2="-13" />
+            <path d="M-5,-20 L0,-15 L5,-20 M-5,20 L0,15 L5,20" />
+            <path d="M-19.5,-5.5 L-13,-7.5 L-14.5,-14 M19.5,5.5 L13,7.5 L14.5,14" />
+            <path d="M19.5,-5.5 L13,-7.5 L14.5,-14 M-19.5,5.5 L-13,7.5 L-14.5,14" />
+            <circle cx="0" cy="0" r="3.6" fill="url(#goldGrad)" stroke="none" />
+          </g>
+        </svg>
+      </div>
+      <p class="loader-title">Sıyqır tayarlanbaqta…</p>
+      <div class="loader-bar"><span id="loader-fill"></span></div>
+      <p class="loader-sub">Anajan ushın 2027-jıl ertegi</p>
+    </div>
+  </div>
+
+  <!-- Minimal top corner utility buttons ONLY (sound + replay after finale) -->
+  <div class="corner-controls">
+    <button id="btn-replay" class="corner-btn hidden" type="button" title="Qayta kóriw" aria-label="Qayta kóriw">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+        <path d="M3 3v5h5"></path>
+      </svg>
+    </button>
+    <button id="btn-sound" class="corner-btn" type="button" title="Ses" aria-label="Sesti qosıw yamasa óshiriw" aria-pressed="false">
+      <svg class="icon-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+      <svg class="icon-on hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+        <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+        <path d="M19 5a9.5 9.5 0 0 1 0 14"></path>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Minimal Exterior Globe Prompt (Disappears forever on single tap!) -->
+  <div id="intro-overlay" class="intro-overlay">
+    <div class="intro-top">
+      <p class="eyebrow">2027</p>
+      <h1 class="intro-title">Anajan, bul ertek<br /><em>siz ushın</em></h1>
+    </div>
+    <button id="tap-prompt" class="tap-prompt" type="button" aria-label="Sıyqırlı shardı ashıw">
+      <span class="pulse-ring" aria-hidden="true"></span>
+      <span class="tap-text">Sharǵa basıń</span>
+    </button>
+  </div>
+
+  <!-- Cinematic Poetic Wish Subtitles (auto-choreographed during spiral ascent!) -->
+  <div id="wish-subtitle" class="wish-subtitle" aria-live="polite">
+    <p id="wish-kicker" class="wish-kicker"></p>
+    <p id="wish-line" class="wish-line"></p>
+  </div>
+
+  <!-- Grand Finale Title (floating cleanly above the glowing star & fireworks!) -->
+  <div id="finale-overlay" class="finale-overlay" aria-live="polite">
+    <p class="finale-year">2027</p>
+    <h2 class="finale-title">Jańa jılıńız benen, Anajan!</h2>
+    <p class="finale-sub">Hámishe saw, baxıtlı hám jılmayıp júriń ❤️</p>
+  </div>
+
+  <!-- Tiny cinema progress hair-line at very bottom during automatic journey -->
+  <div id="journey-progress" class="journey-progress" aria-hidden="true">
+    <span id="journey-fill"></span>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
