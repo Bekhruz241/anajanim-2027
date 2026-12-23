@@ -38,7 +38,6 @@ const SUMMIT_DUR = 2.6;
 // DOM References
 // ---------------------------------------------------------------------------
 const canvas = document.getElementById('scene-canvas');
-const introVideo = document.getElementById('intro-video');
 const loaderEl = document.getElementById('loader');
 const loaderFill = document.getElementById('loader-fill');
 const portalFlash = document.getElementById('portal-flash');
@@ -180,13 +179,6 @@ function startJourney() {
   state.yawTarget = 0;
 
   introOverlay.classList.add('hide');
-  if (introVideo) {
-    // Cinematic zoom-through crossfade from hyper-realistic intro video into the 3D snowy village!
-    introVideo.classList.add('fade-out');
-    setTimeout(() => {
-      try { introVideo.pause(); } catch {}
-    }, 1150);
-  }
   btnReplay.classList.add('hidden');
   finaleOverlay.classList.remove('show');
   journeyProgress.classList.add('show');
@@ -399,7 +391,7 @@ function animate() {
 
     // Exactly 2 graceful full orbits (720°) framing both lush tree & village sky!
     const angle = smoothP * Math.PI * 2 * 2.0;
-    const radius = THREE.MathUtils.lerp(2.48, 2.02, Math.pow(smoothP, 0.92)) + Math.sin(smoothP * Math.PI * 4) * 0.06;
+    const radius = THREE.MathUtils.lerp(2.72, 2.18, Math.pow(smoothP, 0.92)) + Math.sin(smoothP * Math.PI * 4) * 0.06;
     const camY = THREE.MathUtils.lerp(treeBaseY + 1.08, starWorldY + 0.28, smoothP);
 
     curPos.set(Math.sin(angle) * radius, camY, Math.cos(angle) * radius);
@@ -444,7 +436,7 @@ function animate() {
     const p = Math.min(1, state.phaseT / SUMMIT_DUR);
     const e = easeOutCubic(p);
 
-    const startP = new THREE.Vector3(0, starWorldY + 0.28, 2.02);
+    const startP = new THREE.Vector3(0, starWorldY + 0.28, 2.18);
     // Pull smoothly back in front of the golden star looking upward at fireworks + Aurora + glowing village peak
     const endP = new THREE.Vector3(0, starWorldY - 0.55, 4.35);
     curPos.lerpVectors(startP, endP, e);
@@ -504,16 +496,6 @@ function animate() {
   skyMat.uniforms.uFlashColor.value.copy(fireworks.skyFlashColor);
 
   composer.render();
-}
-
-// Make sure tap on intro overlay video ALSO launches the whole movie smoothly!
-if (introVideo) {
-  introVideo.addEventListener('error', () => {
-    introVideo.style.display = 'none';
-  });
-  // Attempt immediate muted autoplay (guaranteed on iOS Safari & Chrome)
-  const p = introVideo.play();
-  if (p && typeof p.catch === 'function') p.catch(() => {});
 }
 
 // Start rendering immediately & fade out loader smoothly

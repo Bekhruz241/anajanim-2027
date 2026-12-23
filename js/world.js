@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {
   createWoodTextures,
-  createBrassPlaqueTexture,
+  createBaroqueCarvingTextures,
+  createPineSprigTexture,
   createSnowTextures,
   createIceTexture,
   createLogWallTexture,
@@ -81,10 +82,14 @@ export function buildSnowGlobeWorld(scene, { isMobile = false } = {}) {
     chimneySmoke: [],
     skyLanterns: [],
     warmLights: [],
+    cometGroup: null,
+    roomBokehGroup: null,
+    flakeParticles: null,
     swirlEnergy: 0.22,
     glowSprite: createGlowSpriteTexture('rgba(255,250,235,1)', 'rgba(255,200,120,0)'),
     smokeSprite: createSmokeTexture(),
     flakeTex: createSnowflakeSprite(),
+    pineSprigTex: createPineSprigTexture(),
     treeTopLocal: new THREE.Vector3(0, STAR_Y, 0),
     starWorldY: GLOBE_CENTER.y + STAR_Y,
   };
@@ -133,16 +138,19 @@ export function buildSnowGlobeWorld(scene, { isMobile = false } = {}) {
   });
 
   // ------------------------------------------------------------------
-  // 1. Dark Reflective Obsidian / Velvet Table Stage
+  // 1. Glossy Nero Marquina Black Marble Tabletop (with crisp white veins!)
   // ------------------------------------------------------------------
+  const marbleTex = createTableTexture();
   const tableMesh = new THREE.Mesh(
     new THREE.CircleGeometry(24, 64),
-    new THREE.MeshStandardMaterial({
-      map: createTableTexture(),
-      color: new THREE.Color('#181f30'),
-      roughness: 0.58,
-      metalness: 0.3,
-      envMapIntensity: 0.35,
+    new THREE.MeshPhysicalMaterial({
+      map: marbleTex,
+      color: new THREE.Color('#ffffff'),
+      roughness: 0.36,
+      metalness: 0.05,
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.26,
+      envMapIntensity: 0.14,
     })
   );
   tableMesh.rotation.x = -Math.PI / 2;
@@ -151,16 +159,47 @@ export function buildSnowGlobeWorld(scene, { isMobile = false } = {}) {
   refs.globeGroup.add(tableMesh);
   refs.tableMesh = tableMesh;
 
+  // Soft warm golden reflection pool directly beneath the brass pedestal rim on marble
   const underGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(8.8, 8.8),
-    createWarmHaloShader('#8fbaff', 0.22)
+    new THREE.PlaneGeometry(8.2, 8.2),
+    createWarmHaloShader('#c4984e', 0.22)
   );
   underGlow.rotation.x = -Math.PI / 2;
-  underGlow.position.y = -4.205;
+  underGlow.position.y = -4.212;
   refs.pedestalGroup.add(underGlow);
 
+  // Subtle out-of-focus warm Christmas-tree room bokeh behind the globe (left & right depth!)
+  const bokehGroup = new THREE.Group();
+  const bokehSpecs = [
+    [-5.8, 1.4, -5.2, 0.95, '#ffbe62', 0.34],
+    [-6.4, 0.3, -5.6, 0.85, '#ffd98a', 0.30],
+    [-5.3, -0.7, -5.0, 0.72, '#ffae4e', 0.28],
+    [-6.9, 2.2, -5.8, 1.1, '#ffe29c', 0.22],
+    [-5.6, -1.6, -5.3, 0.9, '#ff9c42', 0.24],
+    [6.1, 0.9, -5.4, 0.92, '#ffd27a', 0.26],
+    [6.7, -0.4, -5.8, 0.78, '#ffb658', 0.22],
+    [5.8, -1.3, -5.2, 0.88, '#ffd98a', 0.18],
+  ];
+  bokehSpecs.forEach(([bx, by, bz, bs, bc, bo]) => {
+    const sp = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: refs.glowSprite,
+        color: bc,
+        transparent: true,
+        opacity: bo,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    sp.position.set(bx, by, bz);
+    sp.scale.set(bs, bs, 1);
+    bokehGroup.add(sp);
+  });
+  refs.pedestalGroup.add(bokehGroup);
+  refs.roomBokehGroup = bokehGroup;
+
   // ------------------------------------------------------------------
-  // 2. Luxury Carved Walnut & Antique Brass Pedestal
+  // 2. Sculpted Baroque Dark Walnut Pedestal + Antique Brass Ring-Pull Medallion
   // ------------------------------------------------------------------
   const lathePts = [
     new THREE.Vector2(0.0, -4.22),
@@ -169,10 +208,10 @@ export function buildSnowGlobeWorld(scene, { isMobile = false } = {}) {
     new THREE.Vector2(3.6, -3.96),
     new THREE.Vector2(3.38, -3.82),
     new THREE.Vector2(3.26, -3.65),
-    new THREE.Vector2(2.88, -3.35),
-    new THREE.Vector2(2.74, -2.98),
-    new THREE.Vector2(2.88, -2.62),
-    new THREE.Vector2(3.16, -2.32),
+    new THREE.Vector2(2.94, -3.32),
+    new THREE.Vector2(2.84, -2.92),
+    new THREE.Vector2(2.94, -2.52),
+    new THREE.Vector2(3.16, -2.28),
     new THREE.Vector2(3.22, -2.14),
     new THREE.Vector2(2.96, -2.06),
     new THREE.Vector2(0.0, -2.06),
@@ -182,35 +221,53 @@ export function buildSnowGlobeWorld(scene, { isMobile = false } = {}) {
   pedestal.receiveShadow = true;
   refs.pedestalGroup.add(pedestal);
 
-  const collarTop = new THREE.Mesh(new THREE.TorusGeometry(3.19, 0.105, 22, 72), brassMat);
+  // High-relief carved Baroque acanthus scrollwork collar around the waist!
+  const baroqueTex = createBaroqueCarvingTextures();
+  const carvedBand = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.98, 3.24, 1.02, 72, 1, true),
+    new THREE.MeshStandardMaterial({
+      map: baroqueTex.map,
+      bumpMap: baroqueTex.bumpMap,
+      bumpScale: 0.14,
+      roughness: 0.42,
+      metalness: 0.12,
+      envMapIntensity: 0.72,
+      side: THREE.DoubleSide,
+    })
+  );
+  carvedBand.position.y = -3.02;
+  refs.pedestalGroup.add(carvedBand);
+
+  // Thin brushed antique brass inlay rings (top collar, mid trim, lower skirt)
+  const collarTop = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.068, 22, 72), brassMat);
   collarTop.rotation.x = Math.PI / 2;
   collarTop.position.y = -2.14;
   refs.pedestalGroup.add(collarTop);
 
-  const midBand = new THREE.Mesh(new THREE.TorusGeometry(2.88, 0.048, 16, 72), brassMat);
+  const midBand = new THREE.Mesh(new THREE.TorusGeometry(3.01, 0.042, 16, 72), brassMat);
   midBand.rotation.x = Math.PI / 2;
-  midBand.position.y = -3.34;
+  midBand.position.y = -2.51;
   refs.pedestalGroup.add(midBand);
 
-  const lowBand = new THREE.Mesh(new THREE.TorusGeometry(3.56, 0.062, 16, 72), brassMat);
+  const lowBand = new THREE.Mesh(new THREE.TorusGeometry(3.56, 0.048, 16, 72), brassMat);
   lowBand.rotation.x = Math.PI / 2;
-  lowBand.position.y = -4.02;
+  lowBand.position.y = -4.0;
   refs.pedestalGroup.add(lowBand);
 
-  // Curved engraved front brass plaque
-  const plaqueTex = createBrassPlaqueTexture('ANAJANIM', '2027');
-  const plaque = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.94, 3.04, 0.82, 24, 1, true, -0.44, 0.88),
-    new THREE.MeshStandardMaterial({
-      map: plaqueTex,
-      roughness: 0.25,
-      metalness: 0.88,
-      envMapIntensity: 1.4,
-      side: THREE.DoubleSide,
-    })
-  );
-  plaque.position.y = -2.92;
-  refs.pedestalGroup.add(plaque);
+  // Iconic 3D Antique Brass Ring-Pull Medallion hanging CLEANLY in front of the carved waist!
+  const pullGroup = new THREE.Group();
+  pullGroup.position.set(0, -2.92, 3.24);
+  const bossPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.09, 24), brassMat);
+  bossPlate.rotation.x = Math.PI / 2;
+  pullGroup.add(bossPlate);
+  const pullRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.048, 18, 42), brassMat);
+  pullRing.position.set(0, -0.34, 0.19);
+  pullRing.rotation.x = -0.22;
+  pullGroup.add(pullRing);
+  const studTop = new THREE.Mesh(new THREE.SphereGeometry(0.088, 14, 12), brassMat);
+  studTop.position.set(0, 0.05, 0.1);
+  pullGroup.add(studTop);
+  refs.pedestalGroup.add(pullGroup);
 
   refs.globeGroup.add(refs.pedestalGroup);
 
@@ -482,6 +539,37 @@ export function buildSnowGlobeWorld(scene, { isMobile = false } = {}) {
   refs.snowParticles = snowPts;
   refs.snowVel = sVel;
 
+  // Signature Sweeping Golden Magic Comet / Stardust Arc orbiting the Hero Tree!
+  const cometGroup = buildMagicCometArc(refs.glowSprite, rng);
+  refs.interiorGroup.add(cometGroup);
+  refs.cometGroup = cometGroup;
+
+  // Delicate crisp 6-pointed crystal snowflake sprites suspended inside the sphere!
+  const flakeCount = isMobile ? 48 : 84;
+  const fPos = new Float32Array(flakeCount * 3);
+  for (let i = 0; i < flakeCount; i++) {
+    const p = randomInSphere(GLOBE_RADIUS * 0.86, rng);
+    fPos[i * 3] = p.x;
+    fPos[i * 3 + 1] = Math.max(GROUND_Y + 0.35, p.y);
+    fPos[i * 3 + 2] = p.z;
+  }
+  const flakeGeo = new THREE.BufferGeometry();
+  flakeGeo.setAttribute('position', new THREE.BufferAttribute(fPos, 3));
+  const flakePts = new THREE.Points(
+    flakeGeo,
+    new THREE.PointsMaterial({
+      map: refs.flakeTex,
+      size: 0.2,
+      color: '#f2f7ff',
+      transparent: true,
+      opacity: 0.82,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  refs.interiorGroup.add(flakePts);
+  refs.flakeParticles = flakePts;
+
   // Ambient studio bokeh snowflakes floating softly around the glass globe
   const outerCount = isMobile ? 140 : 220;
   const oPos = new Float32Array(outerCount * 3);
@@ -541,119 +629,93 @@ export function buildSnowGlobeWorld(scene, { isMobile = false } = {}) {
 }
 
 /**
- * Builds an ultra-lush, photorealistic colossal fairytale New Year Tree
- * using 12 tiers of layered radial sculpted snow-dusted fir boughs (100+ individual fronds!),
- * spiraling golden tinsel garland, 200+ glowing multi-warmth fairy lights,
- * 44 glossy PBR glass ornaments, luxury wrapped presents, and a radiant 3D 5-pointed star!
+ * Builds an ultra-lush, PHOTOREALISTIC evergreen New Year Tree matching luxury cinema reference!
+ * Uses hundreds of feathery frosted spruce/fir needle sprig cards (InstancedMesh)
+ * layered around a dark evergreen core + 300+ embedded warm golden micro fairy lights +
+ * luxury crimson-red & royal-gold glass ornaments ONLY + gleaming 3D 5-pointed star!
  */
 function buildLushHeroTree({ snowMat, brassMat, refs, rng, isMobile }) {
   const g = new THREE.Group();
 
-  // Sturdy bark trunk hidden mostly inside dense lower boughs
+  // Dark textured bark trunk
   const trunk = new THREE.Mesh(
     new THREE.CylinderGeometry(0.11, 0.22, 0.9, 10),
-    new THREE.MeshStandardMaterial({ color: '#3b2415', roughness: 0.94 })
+    new THREE.MeshStandardMaterial({ color: '#2b180d', roughness: 0.95 })
   );
   trunk.position.y = 0.42;
   g.add(trunk);
 
-  // Two slightly varied deep velvet evergreen tones for lush realism
-  const pineMatA = new THREE.MeshStandardMaterial({ color: '#0c2f22', roughness: 0.76, metalness: 0.04 });
-  const pineMatB = new THREE.MeshStandardMaterial({ color: '#144432', roughness: 0.72, metalness: 0.04 });
-
-  // Build 11 overlapping tiers of radially sculpted bough fronds dusted with snow!
-  const tierCount = 11;
-  const maxR = 1.24;
+  const maxR = 1.32;
   const minR = 0.14;
-  const baseH = 0.48;
-  const topH = TREE_HEIGHT - 0.15;
+  const baseH = 0.42;
+  const topH = TREE_HEIGHT - 0.12;
 
-  for (let t = 0; t < tierCount; t++) {
-    const frac = t / (tierCount - 1);
-    const y = baseH + frac * (topH - baseH);
-    const tierR = THREE.MathUtils.lerp(maxR, minR, Math.pow(frac, 0.92));
-    const fronds = isMobile
-      ? Math.max(5, Math.round(THREE.MathUtils.lerp(11, 5, frac)))
-      : Math.max(6, Math.round(THREE.MathUtils.lerp(15, 6, frac)));
+  // Shaded deep interior evergreen core so zero empty holes show between needles
+  const coreGeo = new THREE.ConeGeometry(maxR * 0.72, topH - baseH + 0.15, 24);
+  const coreMat = new THREE.MeshStandardMaterial({ color: '#092217', roughness: 0.92 });
+  const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+  coreMesh.position.y = (baseH + topH) * 0.5;
+  g.add(coreMesh);
 
-    // Inner core foliage cone fills gaps smoothly between boughs
-    const core = new THREE.Mesh(
-      new THREE.ConeGeometry(tierR * 0.8, 0.52 * (1 - frac * 0.32), 18),
-      t % 2 === 0 ? pineMatA : pineMatB
-    );
-    core.position.y = y + 0.08;
-    g.add(core);
+  // Hundreds of feathery frosted spruce/fir needle sprigs via InstancedMesh (smooth 60fps & ultra-realistic!)
+  const sprigCount = isMobile ? 420 : 720;
+  const sprigGeo = new THREE.PlaneGeometry(0.56, 0.62);
+  const sprigMat = new THREE.MeshStandardMaterial({
+    map: refs.pineSprigTex,
+    alphaTest: 0.28,
+    side: THREE.DoubleSide,
+    roughness: 0.74,
+    metalness: 0.04,
+    envMapIntensity: 0.35,
+  });
+  const sprigs = new THREE.InstancedMesh(sprigGeo, sprigMat, sprigCount);
+  const dummy = new THREE.Object3D();
 
-    // Sculpted drooping lush organic fir boughs dusted with closed plump snow cushions
-    for (let k = 0; k < fronds; k++) {
-      const ang = (k / fronds) * Math.PI * 2 + t * 0.43 + (rng() - 0.5) * 0.12;
-      const bLen = tierR * (0.86 + rng() * 0.22);
-      const bRad = bLen * 0.35;
-      const frond = new THREE.Mesh(
-        new THREE.ConeGeometry(bRad, bLen, 12),
-        k % 2 === 0 ? pineMatA : pineMatB
-      );
-      frond.position.set(
-        Math.cos(ang) * bLen * 0.38,
-        y - 0.06,
-        Math.sin(ang) * bLen * 0.38
-      );
-      frond.rotation.order = 'YXZ';
-      frond.rotation.y = -ang + Math.PI / 2;
-      frond.rotation.x = Math.PI * 0.58 + rng() * 0.08;
-      g.add(frond);
+  for (let i = 0; i < sprigCount; i++) {
+    // Concentrate slightly denser toward lower wider tiers
+    const u = Math.pow(rng(), 0.78);
+    const y = baseH + u * (topH - baseH);
+    const rMax = THREE.MathUtils.lerp(maxR, minR, Math.pow(u, 0.95));
+    const r = rMax * (0.52 + rng() * 0.48);
+    const ang = rng() * Math.PI * 2;
 
-      // Closed smooth snow mound hugging the upper surface of each drooping bough
-      const snowPillow = new THREE.Mesh(
-        new THREE.SphereGeometry(bRad * 0.56, 12, 8),
-        snowMat
-      );
-      snowPillow.position.set(
-        Math.cos(ang) * bLen * 0.42,
-        y - 0.012,
-        Math.sin(ang) * bLen * 0.42
-      );
-      snowPillow.rotation.order = 'YXZ';
-      snowPillow.rotation.y = -ang + Math.PI / 2;
-      snowPillow.rotation.x = 0.24;
-      snowPillow.scale.set(0.86, 0.28, 1.38);
-      g.add(snowPillow);
-    }
+    dummy.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+    dummy.lookAt(Math.cos(ang) * (r + 1), y - 0.45 + (rng() - 0.5) * 0.25, Math.sin(ang) * (r + 1));
+    dummy.rotateZ((rng() - 0.5) * 0.7);
+    const sc = THREE.MathUtils.lerp(1.22, 0.52, u) * (0.82 + rng() * 0.36);
+    dummy.scale.setScalar(sc);
+    dummy.updateMatrix();
+    sprigs.setMatrixAt(i, dummy.matrix);
   }
+  sprigs.instanceMatrix.needsUpdate = true;
+  g.add(sprigs);
 
-  // Lush pointed evergreen spire peak
-  const spire = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.62, 10), pineMatB);
-  spire.position.y = TREE_HEIGHT - 0.18;
-  g.add(spire);
-
-  // Spiraling metallic golden ribbon/garland wrapping gracefully 5.5 turns up the tree
+  // Subtle glistening golden micro-light garland spiral (delicate wire, NOT thick plastic tube!)
   const garlandPts = [];
-  const gSteps = 150;
-  for (let i = 0; i <= gSteps; i++) {
-    const u = i / gSteps;
-    const ang = u * Math.PI * 2 * 5.2;
-    const y = 0.44 + u * (TREE_HEIGHT - 0.68);
-    const rad = THREE.MathUtils.lerp(maxR * 0.94, 0.18, Math.pow(u, 0.92)) + Math.sin(u * 28) * 0.035;
+  for (let i = 0; i <= 140; i++) {
+    const u = i / 140;
+    const ang = u * Math.PI * 2 * 5.6;
+    const y = 0.46 + u * (TREE_HEIGHT - 0.64);
+    const rad = THREE.MathUtils.lerp(maxR * 0.92, 0.16, Math.pow(u, 0.94));
     garlandPts.push(new THREE.Vector3(Math.cos(ang) * rad, y, Math.sin(ang) * rad));
   }
-  const garlandCurve = new THREE.CatmullRomCurve3(garlandPts);
   const garland = new THREE.Mesh(
-    new THREE.TubeGeometry(garlandCurve, 130, 0.024, 6, false),
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(garlandPts), 140, 0.0085, 5, false),
     brassMat
   );
   g.add(garland);
 
-  // 220+ Multi-warmth sparkling delicate fairy pinpoints nestled along outer boughs!
+  // 340+ Warm Champagne-Gold Micro Fairy Lights nestled throughout the spruce needles!
   const fairyGroups = [
-    { color: '#ffeaa8', size: 0.068, pts: [] },
-    { color: '#ffbe66', size: 0.06, pts: [] },
-    { color: '#fff8e8', size: 0.055, pts: [] },
+    { color: '#ffe8a2', size: 0.072, pts: [] },
+    { color: '#ffbd5c', size: 0.06, pts: [] },
+    { color: '#fff9ea', size: 0.052, pts: [] },
   ];
-  const fCount = isMobile ? 160 : 250;
+  const fCount = isMobile ? 220 : 340;
   for (let i = 0; i < fCount; i++) {
-    const u = Math.pow(rng(), 0.78);
-    const y = 0.42 + u * (TREE_HEIGHT - 0.62);
-    const r = THREE.MathUtils.lerp(maxR * 0.99, 0.18, Math.pow(u, 0.92)) + rng() * 0.05;
+    const u = Math.pow(rng(), 0.76);
+    const y = 0.42 + u * (TREE_HEIGHT - 0.58);
+    const r = THREE.MathUtils.lerp(maxR * 0.98, 0.16, Math.pow(u, 0.94)) * (0.82 + rng() * 0.22);
     const ang = rng() * Math.PI * 2;
     fairyGroups[i % fairyGroups.length].pts.push(new THREE.Vector3(Math.cos(ang) * r, y, Math.sin(ang) * r));
   }
@@ -672,34 +734,34 @@ function buildLushHeroTree({ snowMat, brassMat, refs, rng, isMobile }) {
     refs.fairyMaterials.push(mat);
   });
 
-  // 42 Glossy PBR Reflective Glass Ornaments (ruby, gold, pearl, sapphire, emerald)
-  const baubleCols = ['#c8233c', '#f2c36b', '#ffebe0', '#2b7de0', '#1fa678', '#d46c8e'];
-  const baubleCount = isMobile ? 30 : 44;
-  const bGeo = new THREE.SphereGeometry(0.068, 18, 14);
-  const capGeo = new THREE.CylinderGeometry(0.016, 0.02, 0.028, 8);
+  // Luxury cohesive ornament palette matching 1.mp4: Crimson Red & Royal Antique Gold glass baubles!
+  const baubleCols = ['#a81828', '#e5b85c', '#c92236', '#f2cf7c'];
+  const baubleCount = isMobile ? 34 : 48;
+  const bGeo = new THREE.SphereGeometry(0.068, 22, 18);
+  const capGeo = new THREE.CylinderGeometry(0.015, 0.019, 0.026, 8);
   const bMats = baubleCols.map(
     (col) =>
       new THREE.MeshPhysicalMaterial({
         color: col,
         emissive: col,
-        emissiveIntensity: 0.28,
-        roughness: 0.06,
-        metalness: 0.72,
+        emissiveIntensity: 0.16,
+        roughness: 0.05,
+        metalness: 0.85,
         clearcoat: 1.0,
         envMapIntensity: 1.85,
       })
   );
   for (let i = 0; i < baubleCount; i++) {
-    const u = 0.06 + (i / baubleCount) * 0.82;
-    const y = 0.45 + u * (TREE_HEIGHT - 0.85);
-    const r = THREE.MathUtils.lerp(maxR * 0.92, 0.24, Math.pow(u, 0.92));
-    const ang = i * 2.39996 + rng() * 0.25; // Golden angle distribution!
-    const sz = 0.78 + rng() * 0.45;
+    const u = 0.05 + (i / baubleCount) * 0.82;
+    const y = 0.45 + u * (TREE_HEIGHT - 0.82);
+    const r = THREE.MathUtils.lerp(maxR * 0.92, 0.24, Math.pow(u, 0.94));
+    const ang = i * 2.39996 + rng() * 0.25;
+    const sz = 0.78 + rng() * 0.46;
     const orb = new THREE.Mesh(bGeo, bMats[i % bMats.length]);
     orb.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
     orb.scale.setScalar(sz);
     const cap = new THREE.Mesh(capGeo, brassMat);
-    cap.position.y = 0.066;
+    cap.position.y = 0.065;
     orb.add(cap);
     g.add(orb);
   }
@@ -1096,6 +1158,60 @@ export function spawnSkyLantern(refs) {
   refs.skyLanterns.push(g);
 }
 
+/**
+ * Signature sweeping golden magic comet arc & stardust spray orbiting the upper Hero Tree!
+ */
+function buildMagicCometArc(glowSprite, rng) {
+  const g = new THREE.Group();
+  const pts = [];
+  const count = 210;
+  for (let i = 0; i < count; i++) {
+    const u = i / (count - 1);
+    const ang = -0.3 + u * 2.35;
+    const r = 1.65 + Math.sin(u * Math.PI) * 0.55;
+    const y = GROUND_Y + 1.0 + u * 2.65;
+    const spread = (1 - u * 0.65) * 0.18;
+    pts.push(
+      new THREE.Vector3(
+        Math.cos(ang) * r + (rng() - 0.5) * spread,
+        y + (rng() - 0.5) * spread,
+        Math.sin(ang) * r + (rng() - 0.5) * spread
+      )
+    );
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const dust = new THREE.Points(
+    geo,
+    new THREE.PointsMaterial({
+      map: glowSprite,
+      color: '#ffdf92',
+      size: 0.095,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  g.add(dust);
+
+  // Radiant golden comet head leading the arc
+  const head = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowSprite,
+      color: '#fff4cf',
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  head.position.copy(pts[pts.length - 1]);
+  head.scale.set(0.45, 0.45, 1);
+  g.add(head);
+
+  return g;
+}
+
 function randomInSphere(radius, rng) {
   let x, y, z;
   do {
@@ -1210,6 +1326,15 @@ export function updateSnowGlobeWorld(refs, dt, elapsed) {
       refs.interiorGroup.remove(ln);
       refs.skyLanterns.splice(i, 1);
     }
+  }
+
+  // Gentle orbiting golden stardust comet arc & drifting crystal snowflakes!
+  if (refs.cometGroup) {
+    refs.cometGroup.rotation.y = elapsed * 0.18;
+    refs.cometGroup.position.y = Math.sin(elapsed * 0.7) * 0.08;
+  }
+  if (refs.flakeParticles) {
+    refs.flakeParticles.rotation.y = -elapsed * 0.06;
   }
 
   if (refs.glassRimMat) {

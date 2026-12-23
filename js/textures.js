@@ -509,19 +509,269 @@ export function createCrystalEnvironmentMap(renderer) {
 }
 
 /**
- * Radial dark velvet table reflection map beneath the snow globe pedestal.
+ * Radial dark Nero Marquina black marble tabletop texture with crisp natural white/silver veining
+ * (inspired by luxury heirloom snow globe photography).
  */
 export function createTableTexture() {
-  const s = 512;
+  const s = 1024;
   const c = makeCanvas(s, s);
   const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(s / 2, s / 2, 16, s / 2, s / 2, s / 2);
-  g.addColorStop(0, '#1f2338');
-  g.addColorStop(0.28, '#101529');
-  g.addColorStop(0.62, '#060a18');
-  g.addColorStop(1, '#02040b');
+  const rnd = seededRandom(808);
+
+  // Rich glossy jet-black obsidian base with subtle cool-blue moonlight falloff
+  const g = ctx.createRadialGradient(s / 2, s / 2, 24, s / 2, s / 2, s / 2);
+  g.addColorStop(0, '#0f131c');
+  g.addColorStop(0.32, '#080b12');
+  g.addColorStop(0.68, '#04060b');
+  g.addColorStop(1, '#010205');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, s, s);
+
+  // Soft smoky grey marble mineral clouds
+  for (let i = 0; i < 42; i++) {
+    const x = rnd() * s;
+    const y = rnd() * s;
+    const r = 60 + rnd() * 140;
+    const cg = ctx.createRadialGradient(x, y, 0, x, y, r);
+    cg.addColorStop(0, 'rgba(65, 78, 98, 0.08)');
+    cg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = cg;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // Crisp dramatic white/silver marble veins branching naturally across the jet-black slab
+  for (let v = 0; v < 28; v++) {
+    let x = rnd() * s;
+    let y = rnd() * s;
+    let ang = rnd() * Math.PI * 2;
+    const steps = 26 + Math.floor(rnd() * 36);
+    const alpha = 0.28 + rnd() * 0.42;
+    const width = 1.0 + rnd() * 2.6;
+
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let k = 0; k < steps; k++) {
+      ang += (rnd() - 0.5) * 0.65;
+      const stepLen = 10 + rnd() * 26;
+      x += Math.cos(ang) * stepLen;
+      y += Math.sin(ang) * stepLen;
+      ctx.lineTo(x, y);
+      // Occasional delicate secondary fork vein
+      if (rnd() < 0.14) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        let fx = x, fy = y, fa = ang + (rnd() > 0.5 ? 0.55 : -0.55);
+        for (let f = 0; f < 6; f++) {
+          fa += (rnd() - 0.5) * 0.5;
+          fx += Math.cos(fa) * 14;
+          fy += Math.sin(fa) * 14;
+          ctx.lineTo(fx, fy);
+        }
+        ctx.strokeStyle = `rgba(195, 208, 224, ${alpha * 0.5})`;
+        ctx.lineWidth = Math.max(0.5, width * 0.45);
+        ctx.stroke();
+        ctx.restore();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      }
+    }
+    ctx.strokeStyle = `rgba(218, 226, 238, ${alpha})`;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Deeply sculpted Baroque acanthus scrollwork relief bump + albedo map for the carved walnut pedestal!
+ */
+export function createBaroqueCarvingTextures() {
+  const w = 1024, h = 256;
+  const aC = makeCanvas(w, h);
+  const bC = makeCanvas(w, h);
+  const aCtx = aC.getContext('2d');
+  const bCtx = bC.getContext('2d');
+  const rnd = seededRandom(303);
+
+  // Rich deeply stained dark mahogany-walnut base
+  aCtx.fillStyle = '#24140d';
+  aCtx.fillRect(0, 0, w, h);
+  bCtx.fillStyle = '#404040';
+  bCtx.fillRect(0, 0, w, h);
+
+  // Horizontal fine wood grain fibers
+  for (let y = 0; y < h; y++) {
+    const gVal = Math.sin(y * 0.14) * 5 + (rnd() - 0.5) * 4;
+    const r = Math.max(12, Math.min(72, Math.floor(38 + gVal)));
+    const gr = Math.max(6, Math.min(44, Math.floor(21 + gVal * 0.6)));
+    const bl = Math.max(4, Math.min(28, Math.floor(13 + gVal * 0.35)));
+    aCtx.fillStyle = `rgb(${r},${gr},${bl})`;
+    aCtx.fillRect(0, y, w, 1);
+  }
+
+  // Repeating ornate baroque acanthus leaf & spiral scrollwork reliefs around circumference
+  const repeats = 8;
+  const cellW = w / repeats;
+  for (let i = 0; i < repeats; i++) {
+    const cx = i * cellW + cellW / 2;
+    const cy = h * 0.5;
+
+    const drawScroll = (ctx, strokeStyle, lw) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      [-1, 1].forEach((s) => {
+        ctx.save();
+        ctx.scale(s, 1);
+        // Main sweeping acanthus S-scroll
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.bezierCurveTo(22, -68, 56, -54, 48, -16);
+        ctx.bezierCurveTo(42, 14, 14, 8, 22, -14);
+        ctx.stroke();
+
+        // Lower curling volute
+        ctx.beginPath();
+        ctx.moveTo(4, 16);
+        ctx.bezierCurveTo(26, 72, 60, 56, 48, 18);
+        ctx.bezierCurveTo(38, -8, 16, 4, 24, 22);
+        ctx.stroke();
+
+        // Leaf lobes radiating out
+        ctx.beginPath();
+        ctx.moveTo(14, -40);
+        ctx.quadraticCurveTo(38, -74, 62, -52);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(14, 40);
+        ctx.quadraticCurveTo(38, 74, 62, 52);
+        ctx.stroke();
+
+        // Outer floral crest connecting motifs
+        ctx.beginPath();
+        ctx.moveTo(52, 0);
+        ctx.quadraticCurveTo(64, -22, 62, -40);
+        ctx.moveTo(52, 0);
+        ctx.quadraticCurveTo(64, 22, 62, 40);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Center carved diamond medallion
+      ctx.beginPath();
+      ctx.moveTo(0, -24);
+      ctx.lineTo(14, 0);
+      ctx.lineTo(0, 24);
+      ctx.lineTo(-14, 0);
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.restore();
+    };
+
+    // Deep recessed dark crevice shadow in albedo
+    drawScroll(aCtx, 'rgba(10, 4, 2, 0.85)', 14);
+    // Warm burnished highlight ridge in albedo
+    drawScroll(aCtx, 'rgba(98, 62, 36, 0.72)', 6);
+    drawScroll(aCtx, 'rgba(138, 92, 56, 0.35)', 2.5);
+
+    // High-relief height map for genuine directional light beveling!
+    drawScroll(bCtx, '#161616', 16);
+    drawScroll(bCtx, '#b8b8b8', 9);
+    drawScroll(bCtx, '#f5f5f5', 4);
+  }
+
+  const map = new THREE.CanvasTexture(aC);
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.ClampToEdgeWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+
+  const bumpMap = new THREE.CanvasTexture(bC);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.ClampToEdgeWrapping;
+
+  return { map, bumpMap };
+}
+
+/**
+ * High-res (256x256) ultra-fine feathery realistic spruce/fir needle sprig sprite
+ * with organic branching sub-twigs and delicate frost tips (zero zebra striping up close!).
+ */
+export function createPineSprigTexture() {
+  const s = 256;
+  const c = makeCanvas(s, s);
+  const ctx = c.getContext('2d');
+  const rnd = seededRandom(404);
+
+  ctx.clearRect(0, 0, s, s);
+
+  const drawTwig = (x0, y0, angle, length, depth) => {
+    const x1 = x0 + Math.cos(angle) * length;
+    const y1 = y0 + Math.sin(angle) * length;
+
+    // Fine slender needles radiating densely along twig
+    const nCount = Math.floor(length * (depth === 0 ? 0.95 : 1.05));
+    for (let i = 0; i < nCount; i++) {
+      const t = i / Math.max(1, nCount - 1);
+      const bx = x0 + (x1 - x0) * t;
+      const by = y0 + (y1 - y0) * t;
+      const nLen = (1 - t * 0.55) * (depth === 0 ? 28 : 19) * (0.7 + rnd() * 0.5);
+      [-1, 1].forEach((side) => {
+        const na = angle + side * (0.58 + rnd() * 0.42);
+        const nx = bx + Math.cos(na) * nLen;
+        const ny = by + Math.sin(na) * nLen;
+        const shade = rnd();
+        const isTipFrost = t > 0.72 && rnd() < 0.16;
+        if (isTipFrost) {
+          ctx.strokeStyle = `rgba(210, 224, 236, ${0.42 + rnd() * 0.25})`;
+        } else if (shade < 0.35) {
+          ctx.strokeStyle = '#0b2518';
+        } else if (shade < 0.72) {
+          ctx.strokeStyle = '#143c28';
+        } else {
+          ctx.strokeStyle = '#1e4f34';
+        }
+        ctx.lineWidth = 1.6 + rnd() * 1.1;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(nx, ny);
+        ctx.stroke();
+      });
+    }
+
+    // Subtle dark woody twig center
+    ctx.strokeStyle = '#24180f';
+    ctx.lineWidth = depth === 0 ? 3.2 : 1.8;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+
+    // Branch out delicate secondary spruce sub-twigs!
+    if (depth === 0) {
+      for (let k = 0; k < 5; k++) {
+        const t = 0.2 + k * 0.15;
+        const sx = x0 + (x1 - x0) * t;
+        const sy = y0 + (y1 - y0) * t;
+        const subLen = (1 - t * 0.58) * 76;
+        drawTwig(sx, sy, angle - 0.62 - rnd() * 0.18, subLen, 1);
+        drawTwig(sx, sy, angle + 0.62 + rnd() * 0.18, subLen, 1);
+      }
+    }
+  };
+
+  drawTwig(s / 2, s - 12, -Math.PI / 2, s - 34, 0);
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
