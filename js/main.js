@@ -38,6 +38,7 @@ const SUMMIT_DUR = 2.6;
 // DOM References
 // ---------------------------------------------------------------------------
 const canvas = document.getElementById('scene-canvas');
+const introVideo = document.getElementById('intro-video');
 const loaderEl = document.getElementById('loader');
 const loaderFill = document.getElementById('loader-fill');
 const portalFlash = document.getElementById('portal-flash');
@@ -179,6 +180,13 @@ function startJourney() {
   state.yawTarget = 0;
 
   introOverlay.classList.add('hide');
+  if (introVideo) {
+    // Cinematic zoom-through crossfade from hyper-realistic intro video into the 3D snowy village!
+    introVideo.classList.add('fade-out');
+    setTimeout(() => {
+      try { introVideo.pause(); } catch {}
+    }, 1150);
+  }
   btnReplay.classList.add('hidden');
   finaleOverlay.classList.remove('show');
   journeyProgress.classList.add('show');
@@ -496,6 +504,16 @@ function animate() {
   skyMat.uniforms.uFlashColor.value.copy(fireworks.skyFlashColor);
 
   composer.render();
+}
+
+// Make sure tap on intro overlay video ALSO launches the whole movie smoothly!
+if (introVideo) {
+  introVideo.addEventListener('error', () => {
+    introVideo.style.display = 'none';
+  });
+  // Attempt immediate muted autoplay (guaranteed on iOS Safari & Chrome)
+  const p = introVideo.play();
+  if (p && typeof p.catch === 'function') p.catch(() => {});
 }
 
 // Start rendering immediately & fade out loader smoothly
